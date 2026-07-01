@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Percolate</title>
+<meta name="theme-color" content="#EA5A47" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Percolate" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.3.1",
+    "react-dom/client": "https://esm.sh/react-dom@18.3.1/client",
+    "lucide-react": "https://esm.sh/lucide-react@0.400.0?deps=react@18.3.1"
+  }
+}
+</script>
+<style>
+  html, body, #root { height: 100%; margin: 0; }
+  body { -webkit-tap-highlight-color: transparent; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-type="module" data-presets="react">
+import React, { useState } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  Coffee, Users, User, Search, Camera, Plus, Check, Shuffle,
+  MapPin, Calendar, ArrowRight, ArrowLeft, X, Sparkles, ChevronRight,
+  Utensils, Trophy, Star, ExternalLink, Clock, Info, GraduationCap, CalendarPlus, Minus,
+} from "lucide-react";
+
+/* ---------- brand tokens ---------- */
+const c = {
+  ink: "#241F2E", sub: "#736B80", faint: "#A69FB0",
+  canvas: "#FAF8F5", card: "#FFFFFF",
+  coral: "#EA5A47", coralSoft: "#FCE7E2",
+  teal: "#117E76", tealSoft: "#DCEDEB",
+  amber: "#E8A13A", amberSoft: "#FBEFD8",
+  border: "#ECE7E0", line: "#DAD3CB",
+};
+
+const AVATAR_COLORS = [
+  ["#F4D8CF", "#B4542F"], ["#D9E8E6", "#0E6B64"], ["#F6E6C8", "#9A6B18"],
+  ["#E3DCF0", "#5B3F8F"], ["#D6E6F2", "#2C5F86"], ["#F1DCE6", "#9E3F6B"],
+  ["#DDEAD6", "#4A7A34"],
+];
+
+const INTEREST_LIBRARY = [
+  "Coffee", "Hiking", "Cooking", "Running", "Reading", "Photography",
+  "Board games", "Cycling", "Yoga", "Live music", "Gaming", "Travel",
+  "Baking", "Climbing", "Football", "Painting", "Podcasts", "Dogs",
+  "Jazz", "Chess", "Tennis", "Film", "Wine", "Guitar",
+];
+
+const TEAMS = ["Design", "Platform", "People", "Data", "Growth", "Sales", "Product"];
+
+const PEOPLE = [
+  { name: "Maya Chen", role: "Product Designer", team: "Design", interests: ["Hiking", "Photography", "Board games", "Coffee"] },
+  { name: "Tom Okafor", role: "Backend Engineer", team: "Platform", interests: ["Cycling", "Jazz", "Chess", "Cooking"] },
+  { name: "Sofia Rossi", role: "People Ops Lead", team: "People", interests: ["Yoga", "Reading", "Baking", "Travel"] },
+  { name: "Liam Park", role: "Data Analyst", team: "Data", interests: ["Running", "Podcasts", "Coffee", "Gaming"] },
+  { name: "Aisha Bello", role: "Marketing Manager", team: "Growth", interests: ["Painting", "Wine", "Tennis", "Live music"] },
+  { name: "Noah Weber", role: "Frontend Engineer", team: "Platform", interests: ["Climbing", "Coffee", "Guitar", "Gaming"] },
+  { name: "Priya Nair", role: "Account Executive", team: "Sales", interests: ["Travel", "Cooking", "Dogs", "Running"] },
+  { name: "Diego Alvarez", role: "Engineering Manager", team: "Platform", interests: ["Football", "Cycling", "Reading", "Coffee"] },
+  { name: "Emma Lindqvist", role: "UX Researcher", team: "Design", interests: ["Film", "Reading", "Yoga", "Photography"] },
+];
+
+const ACTIVITIES = [
+  { verb: "grab a coffee" }, { verb: "have lunch" },
+  { verb: "take a short walk" }, { verb: "share a pot of tea" },
+];
+
+const SLOTS = [
+  { day: "Tue", date: "Jul 8", time: "12:30 PM", status: "both" },
+  { day: "Wed", date: "Jul 9", time: "3:00 PM", status: "both" },
+  { day: "Thu", date: "Jul 10", time: "10:00 AM", status: "both" },
+  { day: "Fri", date: "Jul 11", time: "1:00 PM", status: "tentative" },
+];
+
+const RESTAURANTS_SEED = [
+  { name: "Le Petit Comptoir", url: "https://www.google.com/maps/search/Le+Petit+Comptoir", score: 4.6, cuisine: "Bistrot", walk: "4 min" },
+  { name: "Sakura Ramen", url: "https://www.google.com/maps/search/Sakura+Ramen", score: 4.4, cuisine: "Japanese", walk: "6 min" },
+  { name: "Green Fork", url: "https://www.google.com/maps/search/Green+Fork+salads", score: 4.1, cuisine: "Salads", walk: "3 min" },
+  { name: "Trattoria Nonna", url: "https://www.google.com/maps/search/Trattoria+Nonna", score: 3.9, cuisine: "Italian", walk: "8 min" },
+  { name: "Taco Libre", url: "https://www.google.com/maps/search/Taco+Libre", score: 3.6, cuisine: "Mexican", walk: "5 min" },
+];
+
+const SESSIONS_SEED = [
+  { id: 1, host: "Maya Chen", role: "Product Designer", team: "Design", title: "Sit in on a design critique", desc: "Watch how we give and take feedback on work in progress. Bring questions.", date: "Jul 9", time: "2:00 PM", place: "Studio room", capacity: 4, attendees: ["Liam Park"] },
+  { id: 2, host: "Tom Okafor", role: "Backend Engineer", team: "Platform", title: "Shadow a production debug", desc: "See how we trace and fix a real issue, from alert to deploy.", date: "Jul 11", time: "10:30 AM", place: "Zoom", capacity: 3, attendees: [] },
+  { id: 3, host: "Sofia Rossi", role: "People Ops Lead", team: "People", title: "An hour inside People Ops", desc: "What actually lands on the People desk in a week. Ask me anything.", date: "Jul 14", time: "11:00 AM", place: "Meeting room B", capacity: 5, attendees: ["Noah Weber", "Priya Nair"] },
+  { id: 4, host: "Priya Nair", role: "Account Executive", team: "Sales", title: "Join a live sales call", desc: "Listen in on a real customer call, then debrief on how it went.", date: "Jul 16", time: "4:00 PM", place: "Call booth", capacity: 2, attendees: ["Diego Alvarez", "Aisha Bello"] },
+];
+
+/* ---------- helpers ---------- */
+function initials(name) {
+  const p = name.trim().split(/\s+/).filter(Boolean);
+  if (!p.length) return "?";
+  return (p[0][0] + (p[1]?.[0] || "")).toUpperCase();
+}
+function colorFor(name) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+}
+function Avatar({ name, size = 48, ring }) {
+  const [bg, fg] = colorFor(name || "You");
+  return (
+    <div className="flex items-center justify-center shrink-0 font-display"
+      style={{ width: size, height: size, borderRadius: "50%", background: bg, color: fg,
+        fontSize: size * 0.38, fontWeight: 600,
+        boxShadow: ring ? `0 0 0 3px ${c.canvas}, 0 0 0 5px ${ring}` : "none" }}>
+      {initials(name || "You")}
+    </div>
+  );
+}
+function Chip({ label, active, onClick, tone = "teal" }) {
+  const bg = tone === "teal" ? c.teal : c.coral;
+  return (
+    <button onClick={onClick}
+      className="px-3.5 py-2 text-sm rounded-full transition-all duration-150 active:scale-95"
+      style={{ background: active ? bg : "transparent", color: active ? "#fff" : c.sub,
+        border: `1.5px solid ${active ? bg : c.line}`, fontWeight: active ? 600 : 500 }}>
+      {label}
+    </button>
+  );
+}
+
+/* ---------- onboarding ---------- */
+function Onboarding({ onFinish }) {
+  const [step, setStep] = useState(0);
+  const [name, setName] = useState("");
+  const [role, setRole] = useState("");
+  const [team, setTeam] = useState("Design");
+  const [interests, setInterests] = useState([]);
+  const [custom, setCustom] = useState("");
+  const [library, setLibrary] = useState(INTEREST_LIBRARY);
+
+  const toggle = (i) => setInterests((s) => (s.includes(i) ? s.filter((x) => x !== i) : [...s, i]));
+  const addCustom = () => {
+    const v = custom.trim(); if (!v) return;
+    if (!library.some((x) => x.toLowerCase() === v.toLowerCase())) setLibrary((l) => [...l, v]);
+    if (!interests.includes(v)) setInterests((s) => [...s, v]);
+    setCustom("");
+  };
+  const finish = () => onFinish({
+    name: name.trim() || "Alex Rivera", role: role.trim() || "Product Manager", team,
+    interests: interests.length ? interests : ["Coffee", "Reading", "Travel"],
+  });
+
+  return (
+    <div className="fixed inset-0 z-30 flex justify-center" style={{ background: c.canvas }}>
+      <div className="w-full max-w-sm flex flex-col h-full">
+        <div className="flex gap-1.5 px-6 pt-6">
+          {[0, 1, 2].map((s) => <div key={s} className="h-1 flex-1 rounded-full" style={{ background: s <= step ? c.coral : c.border }} />)}
+        </div>
+        <div className="flex-1 overflow-y-auto px-6 pt-8 pb-4 hide-scroll">
+          {step === 0 && (
+            <div className="fade-up">
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-6" style={{ background: c.coralSoft }}><Coffee size={26} color={c.coral} /></div>
+              <h1 className="font-display leading-tight" style={{ fontSize: 34, color: c.ink, fontWeight: 600 }}>Welcome to <span style={{ color: c.coral }}>Percolate</span></h1>
+              <p className="mt-4 text-[15px] leading-relaxed" style={{ color: c.sub }}>Every month we pair you with one coworker to grab a coffee, share lunch, or do something small and fun together. It is the easiest way to meet people beyond your team.</p>
+              <div className="mt-8 space-y-3">
+                {[["One coworker, every month", c.coral], ["A gentle nudge, never a chore", c.teal], ["You pick the time and place", c.amber]].map(([t, col]) => (
+                  <div key={t} className="flex items-center gap-3">
+                    <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background: col }}><Check size={14} color="#fff" /></div>
+                    <span className="text-[15px]" style={{ color: c.ink }}>{t}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {step === 1 && (
+            <div className="fade-up">
+              <h2 className="font-display" style={{ fontSize: 26, color: c.ink, fontWeight: 600 }}>Set up your profile</h2>
+              <p className="mt-1 text-sm" style={{ color: c.sub }}>This is what coworkers will see when you match.</p>
+              <div className="flex flex-col items-center my-7">
+                <div className="relative">
+                  <Avatar name={name || "You"} size={92} />
+                  <div className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full flex items-center justify-center" style={{ background: c.coral, border: `3px solid ${c.canvas}` }}><Camera size={15} color="#fff" /></div>
+                </div>
+                <span className="mt-3 text-xs" style={{ color: c.faint }}>Add a photo (upload happens in the full app)</span>
+              </div>
+              <label className="block text-xs font-semibold mb-1.5" style={{ color: c.sub }}>YOUR NAME</label>
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Alex Rivera" className="w-full px-4 py-3 rounded-xl text-[15px] outline-none mb-4" style={{ background: c.card, border: `1.5px solid ${c.border}`, color: c.ink }} />
+              <label className="block text-xs font-semibold mb-1.5" style={{ color: c.sub }}>ROLE</label>
+              <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Product Manager" className="w-full px-4 py-3 rounded-xl text-[15px] outline-none mb-4" style={{ background: c.card, border: `1.5px solid ${c.border}`, color: c.ink }} />
+              <label className="block text-xs font-semibold mb-1.5" style={{ color: c.sub }}>TEAM</label>
+              <div className="flex flex-wrap gap-2">{TEAMS.map((t) => <Chip key={t} label={t} active={team === t} onClick={() => setTeam(t)} tone="coral" />)}</div>
+            </div>
+          )}
+          {step === 2 && (
+            <div className="fade-up">
+              <h2 className="font-display" style={{ fontSize: 26, color: c.ink, fontWeight: 600 }}>What are you into?</h2>
+              <p className="mt-1 text-sm" style={{ color: c.sub }}>Pick a few. We use these to spark conversation and find better matches.</p>
+              <div className="flex gap-2 mt-5">
+                <input value={custom} onChange={(e) => setCustom(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addCustom()} placeholder="Add your own" className="flex-1 px-4 py-2.5 rounded-full text-sm outline-none" style={{ background: c.card, border: `1.5px solid ${c.border}`, color: c.ink }} />
+                <button onClick={addCustom} className="w-11 h-11 rounded-full flex items-center justify-center shrink-0 active:scale-95" style={{ background: c.ink }}><Plus size={20} color="#fff" /></button>
+              </div>
+              <div className="flex flex-wrap gap-2 mt-5">{library.map((i) => <Chip key={i} label={i} active={interests.includes(i)} onClick={() => toggle(i)} />)}</div>
+            </div>
+          )}
+        </div>
+        <div className="px-6 pb-8 pt-2">
+          {step === 2 && interests.length < 3 && <p className="text-center text-xs mb-3" style={{ color: c.faint }}>Pick at least {3 - interests.length} more to continue</p>}
+          <div className="flex gap-3">
+            {step > 0 && <button onClick={() => setStep((s) => s - 1)} className="w-12 h-12 rounded-full flex items-center justify-center active:scale-95" style={{ border: `1.5px solid ${c.line}`, color: c.ink }}><ArrowLeft size={20} /></button>}
+            <button onClick={() => (step < 2 ? setStep((s) => s + 1) : finish())} disabled={step === 2 && interests.length < 3} className="flex-1 h-12 rounded-full font-semibold text-[15px] flex items-center justify-center gap-2 transition-opacity active:scale-[0.98]" style={{ background: c.coral, color: "#fff", opacity: step === 2 && interests.length < 3 ? 0.4 : 1 }}>
+              {step < 2 ? "Continue" : "Start meeting people"}<ArrowRight size={18} />
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- scheduler sheet ---------- */
+function Scheduler({ match, onPick, onClose }) {
+  const first = match.name.split(" ")[0];
+  return (
+    <div className="fixed inset-0 z-20 flex items-end justify-center" style={{ background: "rgba(36,31,46,0.4)" }} onClick={onClose}>
+      <div className="w-full max-w-sm rounded-t-3xl p-6 sheet-up" style={{ background: c.canvas }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-start mb-1">
+          <div>
+            <h2 className="font-display" style={{ fontSize: 21, color: c.ink, fontWeight: 600 }}>Find a time</h2>
+            <p className="text-sm" style={{ color: c.sub }}>Comparing your calendar with {first}'s.</p>
+          </div>
+          <button onClick={onClose} className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: c.border }}><X size={18} color={c.sub} /></button>
+        </div>
+
+        <div className="space-y-2.5 mt-4">
+          {SLOTS.map((s) => {
+            const both = s.status === "both";
+            return (
+              <button key={s.day} onClick={() => onPick(s)} className="w-full flex items-center gap-3 p-3.5 rounded-2xl text-left active:scale-[0.99] transition-transform" style={{ background: c.card, border: `1px solid ${c.border}` }}>
+                <div className="w-11 h-11 rounded-xl flex flex-col items-center justify-center shrink-0" style={{ background: c.canvas }}>
+                  <span className="text-[10px] font-semibold" style={{ color: c.faint }}>{s.day}</span>
+                  <span className="text-sm font-bold" style={{ color: c.ink }}>{s.date.split(" ")[1]}</span>
+                </div>
+                <div className="flex-1">
+                  <p className="text-[15px] font-semibold" style={{ color: c.ink }}>{s.time}</p>
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full inline-block mt-0.5" style={{ background: both ? c.tealSoft : c.amberSoft, color: both ? c.teal : c.amber }}>
+                    {both ? "Both free" : `${first} tentative`}
+                  </span>
+                </div>
+                <ChevronRight size={18} color={c.faint} />
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-start gap-2 mt-4 px-1">
+          <Info size={14} color={c.faint} className="mt-0.5 shrink-0" />
+          <p className="text-xs leading-relaxed" style={{ color: c.faint }}>In the full app these slots come live from Google Calendar or Outlook. Picking one drops a hold on both calendars.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- home / the match ---------- */
+function Home({ me, month, match, activity, scheduledSlot, onReshuffle, onOpenScheduler, lastMet, onLastMet }) {
+  const shared = match.interests.filter((i) => me.interests.includes(i));
+  return (
+    <div className="px-5 pt-3 pb-28">
+      <p className="text-sm" style={{ color: c.sub }}>Hi {me.name.split(" ")[0]},</p>
+      <h1 className="font-display" style={{ fontSize: 24, color: c.ink, fontWeight: 600 }}>Your {month} pairing is here</h1>
+
+      <div className="mt-4 rounded-3xl p-6 fade-up" style={{ background: c.card, border: `1px solid ${c.border}`, boxShadow: "0 18px 40px -24px rgba(36,31,46,0.35)" }}>
+        <div className="flex items-center justify-center gap-1.5 mb-1">
+          <Sparkles size={14} color={c.amber} /><span className="text-xs font-semibold tracking-wide" style={{ color: c.amber }}>THIS MONTH'S MATCH</span>
+        </div>
+        <div className="flex items-center justify-center gap-4 my-5">
+          <div className="flex flex-col items-center gap-1.5"><Avatar name={me.name} size={64} ring={c.teal} /><span className="text-xs" style={{ color: c.sub }}>You</span></div>
+          <div className="flex flex-col items-center" style={{ marginBottom: 18 }}>
+            <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: c.coralSoft }}><Coffee size={18} color={c.coral} /></div>
+            <div className="flex gap-1 mt-1.5">{[0, 1, 2].map((d) => <div key={d} className="w-1 h-1 rounded-full" style={{ background: c.line }} />)}</div>
+          </div>
+          <div className="flex flex-col items-center gap-1.5"><Avatar name={match.name} size={64} ring={c.coral} /><span className="text-xs" style={{ color: c.sub }}>{match.name.split(" ")[0]}</span></div>
+        </div>
+        <p className="text-center text-[17px] leading-relaxed px-2" style={{ color: c.ink }}>You and <b>{match.name}</b> from <b>{match.team}</b> are matched to {activity.verb} together.</p>
+        {shared.length > 0 && (
+          <div className="mt-3 flex items-center justify-center gap-1.5 flex-wrap">
+            <span className="text-xs" style={{ color: c.faint }}>You both like</span>
+            {shared.map((s) => <span key={s} className="text-xs px-2 py-0.5 rounded-full" style={{ background: c.tealSoft, color: c.teal, fontWeight: 600 }}>{s}</span>)}
+          </div>
+        )}
+        {scheduledSlot ? (
+          <div className="mt-5">
+            <div className="rounded-2xl py-3 px-4 flex items-center justify-center gap-2" style={{ background: c.tealSoft }}>
+              <Check size={18} color={c.teal} />
+              <span className="text-sm font-semibold" style={{ color: c.teal }}>{scheduledSlot.day} {scheduledSlot.date}, {scheduledSlot.time}</span>
+            </div>
+            <button onClick={onOpenScheduler} className="w-full text-center text-xs mt-2 font-semibold" style={{ color: c.sub }}>Change time</button>
+          </div>
+        ) : (
+          <div className="mt-6 flex gap-3">
+            <button onClick={onReshuffle} className="w-12 h-12 rounded-full flex items-center justify-center shrink-0 active:scale-95" style={{ border: `1.5px solid ${c.line}`, color: c.sub }} title="Reshuffle"><Shuffle size={18} /></button>
+            <button onClick={onOpenScheduler} className="flex-1 h-12 rounded-full font-semibold text-[15px] flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: c.ink, color: "#fff" }}><Calendar size={17} /> Find a time you're both free</button>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-4 rounded-2xl p-4" style={{ background: c.card, border: `1px solid ${c.border}` }}>
+        {lastMet === null && (
+          <>
+            <p className="text-sm" style={{ color: c.ink }}>Last month you were matched with <b>Diego</b>. Did you two manage to meet?</p>
+            <div className="flex gap-2 mt-3">
+              <button onClick={() => onLastMet(true)} className="flex-1 py-2.5 rounded-full text-sm font-semibold active:scale-[0.98]" style={{ background: c.tealSoft, color: c.teal }}>Yes, we met</button>
+              <button onClick={() => onLastMet(false)} className="flex-1 py-2.5 rounded-full text-sm font-semibold active:scale-[0.98]" style={{ background: c.canvas, color: c.sub, border: `1.5px solid ${c.border}` }}>Not this time</button>
+            </div>
+          </>
+        )}
+        {lastMet === true && <p className="text-sm flex items-center gap-2" style={{ color: c.teal }}><Check size={16} /> Love it. That is the number that tells us the product works.</p>}
+        {lastMet === false && <p className="text-sm" style={{ color: c.sub }}>No worries. We will keep the nudges light.</p>}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- people ---------- */
+function People({ me, onOpen }) {
+  const [q, setQ] = useState("");
+  const [view, setView] = useState("directory");
+  const list = PEOPLE.filter((p) => (p.name + p.role + p.team).toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="px-5 pt-3 pb-28">
+      <h1 className="font-display" style={{ fontSize: 24, color: c.ink, fontWeight: 600 }}>People</h1>
+      <div className="flex gap-1 mt-3 p-1 rounded-full" style={{ background: c.border }}>
+        {[["directory", "Directory"], ["office", "Office map"]].map(([k, label]) => (
+          <button key={k} onClick={() => setView(k)} className="flex-1 py-2 rounded-full text-sm font-semibold transition-all" style={{ background: view === k ? c.card : "transparent", color: view === k ? c.ink : c.sub }}>{label}</button>
+        ))}
+      </div>
+      {view === "directory" ? (
+        <>
+          <div className="mt-4 flex items-center gap-2 px-4 py-2.5 rounded-full" style={{ background: c.card, border: `1.5px solid ${c.border}` }}>
+            <Search size={17} color={c.faint} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, role or team" className="flex-1 text-sm outline-none bg-transparent" style={{ color: c.ink }} />
+          </div>
+          <div className="mt-4 space-y-2.5">
+            {list.map((p) => {
+              const shared = p.interests.filter((i) => me.interests.includes(i)).length;
+              return (
+                <button key={p.name} onClick={() => onOpen(p)} className="w-full flex items-center gap-3 p-3 rounded-2xl text-left active:scale-[0.99] transition-transform" style={{ background: c.card, border: `1px solid ${c.border}` }}>
+                  <Avatar name={p.name} size={46} />
+                  <div className="flex-1 min-w-0"><p className="text-[15px] font-semibold truncate" style={{ color: c.ink }}>{p.name}</p><p className="text-xs truncate" style={{ color: c.sub }}>{p.role} · {p.team}</p></div>
+                  {shared > 0 && <span className="text-xs px-2 py-0.5 rounded-full shrink-0" style={{ background: c.tealSoft, color: c.teal, fontWeight: 600 }}>{shared} shared</span>}
+                  <ChevronRight size={18} color={c.faint} />
+                </button>
+              );
+            })}
+            {!list.length && <p className="text-center text-sm py-8" style={{ color: c.faint }}>No one matches that. Try another name.</p>}
+          </div>
+        </>
+      ) : (
+        <div className="mt-4 rounded-3xl p-8 flex flex-col items-center text-center" style={{ background: c.card, border: `1px dashed ${c.line}` }}>
+          <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4" style={{ background: c.amberSoft }}><MapPin size={24} color={c.amber} /></div>
+          <p className="font-display" style={{ fontSize: 19, color: c.ink, fontWeight: 600 }}>Office map is coming later</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: c.sub }}>A floor plan with everyone's desk is a bigger build, so it lands after the core loop is proven. For now the directory covers finding people.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- rating sheet ---------- */
+function RatingSheet({ restaurants, onSubmit, onClose }) {
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
+  const [score, setScore] = useState(0);
+  const existing = restaurants.find((r) => r.name.trim().toLowerCase() === name.trim().toLowerCase());
+  const valid = name.trim() && score > 0 && (existing || url.trim());
+  const submit = () => { if (!valid) return; onSubmit({ name: name.trim(), url: existing ? existing.url : url.trim(), score }); onClose(); };
+  return (
+    <div className="fixed inset-0 z-20 flex items-end justify-center" style={{ background: "rgba(36,31,46,0.4)" }} onClick={onClose}>
+      <div className="w-full max-w-sm rounded-t-3xl p-6 sheet-up" style={{ background: c.canvas }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-start mb-4">
+          <h2 className="font-display" style={{ fontSize: 21, color: c.ink, fontWeight: 600 }}>Rate a lunch spot</h2>
+          <button onClick={onClose} className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: c.border }}><X size={18} color={c.sub} /></button>
+        </div>
+        <label className="block text-xs font-semibold mb-1.5" style={{ color: c.sub }}>RESTAURANT NAME</label>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Start typing" className="w-full px-4 py-3 rounded-xl text-[15px] outline-none" style={{ background: c.card, border: `1.5px solid ${c.border}`, color: c.ink }} />
+        {existing && <p className="text-xs mt-1.5 flex items-center gap-1.5" style={{ color: c.teal }}><Info size={13} /> Already on the board. Your rating will update its score.</p>}
+        {!existing && (
+          <>
+            <label className="block text-xs font-semibold mb-1.5 mt-4" style={{ color: c.sub }}>GOOGLE MAPS LINK</label>
+            <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://maps.google.com/..." className="w-full px-4 py-3 rounded-xl text-[15px] outline-none" style={{ background: c.card, border: `1.5px solid ${c.border}`, color: c.ink }} />
+          </>
+        )}
+        <label className="block text-xs font-semibold mb-2 mt-4" style={{ color: c.sub }}>YOUR SCORE</label>
+        <div className="flex gap-2">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} onClick={() => setScore(n)} className="active:scale-90 transition-transform"><Star size={34} color={c.amber} fill={n <= score ? c.amber : "transparent"} strokeWidth={1.6} /></button>
+          ))}
+        </div>
+        <button onClick={submit} disabled={!valid} className="w-full h-12 rounded-full font-semibold text-[15px] mt-6 active:scale-[0.98] transition-opacity" style={{ background: c.coral, color: "#fff", opacity: valid ? 1 : 0.4 }}>
+          {existing ? "Update score" : "Add to the board"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- lunch board ---------- */
+function Lunch({ restaurants, ratedToday, onOpenRating, onReset }) {
+  const ranked = [...restaurants].sort((a, b) => b.score - a.score);
+  const rankColor = [c.amber, "#B8B2A7", "#C58B5B"];
+  return (
+    <div className="px-5 pt-3 pb-28">
+      <div className="flex items-center gap-2">
+        <Trophy size={22} color={c.amber} />
+        <h1 className="font-display" style={{ fontSize: 24, color: c.ink, fontWeight: 600 }}>Team lunch board</h1>
+      </div>
+      <p className="text-sm mt-1" style={{ color: c.sub }}>Where the team likes to eat, ranked by score.</p>
+
+      <div className="mt-4 space-y-2.5">
+        {ranked.map((r, i) => (
+          <div key={r.name} className="flex items-center gap-3 p-3 rounded-2xl" style={{ background: c.card, border: `1px solid ${c.border}` }}>
+            <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-display" style={{ background: i < 3 ? rankColor[i] : c.canvas, color: i < 3 ? "#fff" : c.faint, fontWeight: 700, fontSize: 15 }}>{i + 1}</div>
+            <div className="flex-1 min-w-0">
+              <p className="text-[15px] font-semibold truncate" style={{ color: c.ink }}>{r.name}</p>
+              <p className="text-xs truncate" style={{ color: c.sub }}>{r.cuisine ? `${r.cuisine} · ` : ""}{r.walk ? `${r.walk} walk` : ""}</p>
+            </div>
+            <div className="flex items-center gap-1 shrink-0"><Star size={15} color={c.amber} fill={c.amber} /><span className="text-sm font-bold" style={{ color: c.ink }}>{r.score.toFixed(1)}</span></div>
+            <a href={r.url} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full flex items-center justify-center shrink-0" style={{ background: c.canvas }} title="Open in Maps"><ExternalLink size={15} color={c.teal} /></a>
+          </div>
+        ))}
+      </div>
+
+      {ratedToday ? (
+        <div className="mt-5 rounded-2xl p-4 flex items-start gap-2.5" style={{ background: c.amberSoft }}>
+          <Clock size={17} color={c.amber} className="mt-0.5 shrink-0" />
+          <div className="flex-1">
+            <p className="text-sm font-semibold" style={{ color: c.ink }}>You've scored today</p>
+            <p className="text-xs mt-0.5" style={{ color: c.sub }}>One score per day keeps the board honest. Come back tomorrow.</p>
+            <button onClick={onReset} className="text-xs font-semibold mt-1.5 underline" style={{ color: c.amber }}>Reset for demo</button>
+          </div>
+        </div>
+      ) : (
+        <button onClick={onOpenRating} className="w-full h-12 rounded-full font-semibold text-[15px] mt-5 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: c.coral, color: "#fff" }}><Plus size={18} /> Add or rate a spot</button>
+      )}
+
+      <div className="flex items-start gap-2 mt-4 px-1">
+        <Info size={14} color={c.faint} className="mt-0.5 shrink-0" />
+        <p className="text-xs leading-relaxed" style={{ color: c.faint }}>Per the Midi spec, the real ranking is a popularity score from Slack votes and wins, not a single typed rating. This board is the manual bootstrap version.</p>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- profile ---------- */
+function Profile({ me, onReplay }) {
+  const past = [{ name: "Diego Alvarez", month: "June", did: "Coffee" }, { name: "Emma Lindqvist", month: "May", did: "Lunch" }, { name: "Tom Okafor", month: "April", did: "A walk" }];
+  return (
+    <div className="pb-28">
+      <div className="px-5 pt-8 pb-6 flex flex-col items-center text-center" style={{ background: c.card, borderBottom: `1px solid ${c.border}` }}>
+        <Avatar name={me.name} size={92} />
+        <h1 className="font-display mt-3" style={{ fontSize: 24, color: c.ink, fontWeight: 600 }}>{me.name}</h1>
+        <p className="text-sm" style={{ color: c.sub }}>{me.role} · {me.team}</p>
+      </div>
+      <div className="px-5 pt-6">
+        <p className="text-xs font-semibold tracking-wide mb-3" style={{ color: c.faint }}>INTERESTS</p>
+        <div className="flex flex-wrap gap-2">{me.interests.map((i) => <span key={i} className="text-sm px-3.5 py-2 rounded-full" style={{ background: c.tealSoft, color: c.teal, fontWeight: 600 }}>{i}</span>)}</div>
+        <p className="text-xs font-semibold tracking-wide mb-3 mt-7" style={{ color: c.faint }}>PAST PAIRINGS</p>
+        <div className="space-y-2.5">
+          {past.map((p) => (
+            <div key={p.name} className="flex items-center gap-3 p-3 rounded-2xl" style={{ background: c.card, border: `1px solid ${c.border}` }}>
+              <Avatar name={p.name} size={42} />
+              <div className="flex-1"><p className="text-[15px] font-semibold" style={{ color: c.ink }}>{p.name}</p><p className="text-xs" style={{ color: c.sub }}>{p.month} · {p.did}</p></div>
+              <Check size={18} color={c.teal} />
+            </div>
+          ))}
+        </div>
+        <button onClick={onReplay} className="w-full mt-7 py-3 rounded-full text-sm font-semibold active:scale-[0.98]" style={{ border: `1.5px solid ${c.line}`, color: c.ink }}>Replay the intro</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- person sheet ---------- */
+function PersonSheet({ person, me, onClose }) {
+  const shared = person.interests.filter((i) => me.interests.includes(i));
+  return (
+    <div className="fixed inset-0 z-20 flex items-end justify-center" style={{ background: "rgba(36,31,46,0.4)" }} onClick={onClose}>
+      <div className="w-full max-w-sm rounded-t-3xl p-6 sheet-up" style={{ background: c.canvas }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-start">
+          <Avatar name={person.name} size={72} />
+          <button onClick={onClose} className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: c.border }}><X size={18} color={c.sub} /></button>
+        </div>
+        <h2 className="font-display mt-3" style={{ fontSize: 22, color: c.ink, fontWeight: 600 }}>{person.name}</h2>
+        <p className="text-sm" style={{ color: c.sub }}>{person.role} · {person.team}</p>
+        <p className="text-xs font-semibold tracking-wide mt-5 mb-2" style={{ color: c.faint }}>INTERESTS</p>
+        <div className="flex flex-wrap gap-2">
+          {person.interests.map((i) => {
+            const on = shared.includes(i);
+            return <span key={i} className="text-sm px-3 py-1.5 rounded-full" style={{ background: on ? c.tealSoft : c.card, color: on ? c.teal : c.sub, border: `1.5px solid ${on ? c.tealSoft : c.border}`, fontWeight: on ? 600 : 500 }}>{i}</span>;
+          })}
+        </div>
+        {shared.length > 0 && <p className="text-xs mt-3" style={{ color: c.teal }}>You share {shared.length} interest{shared.length > 1 ? "s" : ""}. Great conversation starter.</p>}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- live my life ---------- */
+function LiveMyLife({ me, sessions, onToggleJoin, onOpenPropose }) {
+  const [filter, setFilter] = useState("all");
+  const isMine = (s) => s.host === me.name || s.attendees.includes(me.name);
+  const spotsLeft = (s) => s.capacity - s.attendees.length;
+  const openCount = sessions.filter((s) => spotsLeft(s) > 0 && s.host !== me.name).length;
+  const hostingCount = sessions.filter((s) => s.host === me.name).length;
+  const joinedCount = sessions.filter((s) => s.attendees.includes(me.name)).length;
+  const shown = sessions.filter((s) => (filter === "open" ? spotsLeft(s) > 0 : filter === "mine" ? isMine(s) : true));
+  const stats = [["Open to join", openCount, c.coral], ["You host", hostingCount, c.teal], ["You joined", joinedCount, c.amber]];
+
+  return (
+    <div className="px-5 pt-3 pb-28">
+      <div className="flex items-center gap-2">
+        <GraduationCap size={22} color={c.coral} />
+        <h1 className="font-display" style={{ fontSize: 24, color: c.ink, fontWeight: 600 }}>Live my life</h1>
+      </div>
+      <p className="text-sm mt-1" style={{ color: c.sub }}>Spend a session in a coworker's shoes. Host one, or join theirs.</p>
+
+      <div className="grid grid-cols-3 gap-2.5 mt-4">
+        {stats.map(([label, n, col]) => (
+          <div key={label} className="rounded-2xl p-3 text-center" style={{ background: c.card, border: `1px solid ${c.border}` }}>
+            <p className="font-display" style={{ fontSize: 26, color: col, fontWeight: 600 }}>{n}</p>
+            <p className="text-xs mt-0.5" style={{ color: c.sub }}>{label}</p>
+          </div>
+        ))}
+      </div>
+
+      <button onClick={onOpenPropose} className="w-full h-12 rounded-full font-semibold text-[15px] mt-4 flex items-center justify-center gap-2 active:scale-[0.98]" style={{ background: c.coral, color: "#fff" }}><CalendarPlus size={18} /> Propose a session</button>
+
+      <div className="flex gap-1 mt-4 p-1 rounded-full" style={{ background: c.border }}>
+        {[["all", "All"], ["open", "Open spots"], ["mine", "Mine"]].map(([k, label]) => (
+          <button key={k} onClick={() => setFilter(k)} className="flex-1 py-2 rounded-full text-sm font-semibold transition-all" style={{ background: filter === k ? c.card : "transparent", color: filter === k ? c.ink : c.sub }}>{label}</button>
+        ))}
+      </div>
+
+      <div className="mt-4 space-y-3">
+        {shown.map((s) => {
+          const left = spotsLeft(s);
+          const full = left <= 0;
+          const hosting = s.host === me.name;
+          const joined = s.attendees.includes(me.name);
+          const pct = Math.min(100, Math.round((s.attendees.length / s.capacity) * 100));
+          return (
+            <div key={s.id} className="rounded-3xl p-4" style={{ background: c.card, border: `1px solid ${c.border}` }}>
+              <div className="flex items-center gap-3">
+                <Avatar name={s.host} size={40} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold truncate" style={{ color: c.ink }}>{s.host}</p>
+                  <p className="text-xs truncate" style={{ color: c.sub }}>{s.role} · {s.team}</p>
+                </div>
+                {hosting && <span className="text-xs px-2 py-0.5 rounded-full shrink-0" style={{ background: c.tealSoft, color: c.teal, fontWeight: 600 }}>You host</span>}
+              </div>
+
+              <p className="font-display mt-3" style={{ fontSize: 18, color: c.ink, fontWeight: 600 }}>{s.title}</p>
+              <p className="text-sm mt-1 leading-relaxed" style={{ color: c.sub }}>{s.desc}</p>
+
+              <div className="flex items-center gap-4 mt-3 text-xs" style={{ color: c.sub }}>
+                <span className="flex items-center gap-1.5"><Calendar size={14} color={c.faint} /> {s.date}, {s.time}</span>
+                <span className="flex items-center gap-1.5"><MapPin size={14} color={c.faint} /> {s.place}</span>
+              </div>
+
+              <div className="mt-3">
+                <div className="flex items-center justify-between text-xs mb-1.5">
+                  <span style={{ color: c.sub }}>{s.attendees.length} of {s.capacity} joined</span>
+                  {!full && !hosting && <span style={{ color: c.teal, fontWeight: 600 }}>{left} spot{left > 1 ? "s" : ""} left</span>}
+                  {full && <span style={{ color: c.faint, fontWeight: 600 }}>Full</span>}
+                </div>
+                <div className="h-1.5 rounded-full overflow-hidden" style={{ background: c.border }}>
+                  <div className="h-full rounded-full" style={{ width: pct + "%", background: full ? c.faint : c.teal }} />
+                </div>
+              </div>
+
+              {!hosting && (
+                <button onClick={() => onToggleJoin(s.id)} disabled={full && !joined} className="w-full h-11 rounded-full font-semibold text-sm mt-4 active:scale-[0.98] transition-opacity"
+                  style={joined ? { background: "transparent", color: c.ink, border: "1.5px solid " + c.line } : { background: full ? c.border : c.ink, color: full ? c.faint : "#fff", opacity: full ? 0.7 : 1 }}>
+                  {joined ? "Leave session" : full ? "Session full" : "Join session"}
+                </button>
+              )}
+            </div>
+          );
+        })}
+        {!shown.length && <p className="text-center text-sm py-8" style={{ color: c.faint }}>Nothing here yet. Propose the first one.</p>}
+      </div>
+    </div>
+  );
+}
+
+function ProposeSheet({ onSubmit, onClose }) {
+  const [title, setTitle] = useState("");
+  const [desc, setDesc] = useState("");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [place, setPlace] = useState("");
+  const [capacity, setCapacity] = useState(4);
+  const valid = title.trim() && date.trim() && time.trim();
+  const submit = () => { if (!valid) return; onSubmit({ title: title.trim(), desc: desc.trim() || "Come along and see how it works.", date: date.trim(), time: time.trim(), place: place.trim() || "TBC", capacity }); onClose(); };
+  const field = { background: c.card, border: "1.5px solid " + c.border, color: c.ink };
+  return (
+    <div className="fixed inset-0 z-20 flex items-end justify-center" style={{ background: "rgba(36,31,46,0.4)" }} onClick={onClose}>
+      <div className="w-full max-w-sm rounded-t-3xl p-6 sheet-up hide-scroll" style={{ background: c.canvas, maxHeight: "88vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-between items-start mb-4">
+          <h2 className="font-display" style={{ fontSize: 21, color: c.ink, fontWeight: 600 }}>Propose a session</h2>
+          <button onClick={onClose} className="w-9 h-9 rounded-full flex items-center justify-center" style={{ background: c.border }}><X size={18} color={c.sub} /></button>
+        </div>
+        <label className="block text-xs font-semibold mb-1.5" style={{ color: c.sub }}>TITLE</label>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Shadow a day in Support" className="w-full px-4 py-3 rounded-xl text-[15px] outline-none mb-4" style={field} />
+        <label className="block text-xs font-semibold mb-1.5" style={{ color: c.sub }}>WHAT WILL THEY SEE?</label>
+        <textarea value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="A sentence on what the session covers" rows={2} className="w-full px-4 py-3 rounded-xl text-[15px] outline-none mb-4 resize-none" style={field} />
+        <div className="flex gap-3 mb-4">
+          <div className="flex-1">
+            <label className="block text-xs font-semibold mb-1.5" style={{ color: c.sub }}>DATE</label>
+            <input value={date} onChange={(e) => setDate(e.target.value)} placeholder="Jul 20" className="w-full px-4 py-3 rounded-xl text-[15px] outline-none" style={field} />
+          </div>
+          <div className="flex-1">
+            <label className="block text-xs font-semibold mb-1.5" style={{ color: c.sub }}>TIME</label>
+            <input value={time} onChange={(e) => setTime(e.target.value)} placeholder="3:00 PM" className="w-full px-4 py-3 rounded-xl text-[15px] outline-none" style={field} />
+          </div>
+        </div>
+        <label className="block text-xs font-semibold mb-1.5" style={{ color: c.sub }}>PLACE</label>
+        <input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Meeting room, desk, or Zoom" className="w-full px-4 py-3 rounded-xl text-[15px] outline-none mb-4" style={field} />
+        <label className="block text-xs font-semibold mb-2" style={{ color: c.sub }}>SPOTS</label>
+        <div className="flex items-center gap-4 mb-6">
+          <button onClick={() => setCapacity((n) => Math.max(2, n - 1))} className="w-10 h-10 rounded-full flex items-center justify-center active:scale-95" style={{ border: "1.5px solid " + c.line, color: c.ink }}><Minus size={18} /></button>
+          <span className="font-display" style={{ fontSize: 22, color: c.ink, fontWeight: 600, minWidth: 24, textAlign: "center" }}>{capacity}</span>
+          <button onClick={() => setCapacity((n) => Math.min(8, n + 1))} className="w-10 h-10 rounded-full flex items-center justify-center active:scale-95" style={{ border: "1.5px solid " + c.line, color: c.ink }}><Plus size={18} /></button>
+        </div>
+        <button onClick={submit} disabled={!valid} className="w-full h-12 rounded-full font-semibold text-[15px] active:scale-[0.98] transition-opacity" style={{ background: c.coral, color: "#fff", opacity: valid ? 1 : 0.4 }}>Post session</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- shell ---------- */
+function App() {
+  const [me, setMe] = useState(null);
+  const [tab, setTab] = useState("home");
+  const [selected, setSelected] = useState(null);
+  const [matchIdx, setMatchIdx] = useState(0);
+  const [actIdx, setActIdx] = useState(1);
+  const [scheduledSlot, setScheduledSlot] = useState(null);
+  const [lastMet, setLastMet] = useState(null);
+  const [schedulerOpen, setSchedulerOpen] = useState(false);
+  const [restaurants, setRestaurants] = useState(RESTAURANTS_SEED);
+  const [ratedToday, setRatedToday] = useState(false);
+  const [ratingOpen, setRatingOpen] = useState(false);
+  const [sessions, setSessions] = useState(SESSIONS_SEED);
+  const [proposeOpen, setProposeOpen] = useState(false);
+
+  const month = "July";
+  const match = PEOPLE[matchIdx];
+  const activity = ACTIVITIES[actIdx];
+
+  const reshuffle = () => { setScheduledSlot(null); setMatchIdx((i) => (i + 3) % PEOPLE.length); setActIdx((i) => (i + 1) % ACTIVITIES.length); };
+  const submitRating = ({ name, url, score }) => {
+    setRestaurants((rs) => {
+      const idx = rs.findIndex((r) => r.name.toLowerCase() === name.toLowerCase());
+      if (idx >= 0) { const copy = [...rs]; copy[idx] = { ...copy[idx], score }; return copy; }
+      return [...rs, { name, url, score, cuisine: "New", walk: "" }];
+    });
+    setRatedToday(true);
+  };
+  const toggleJoin = (id) => setSessions((ss) => ss.map((s) => {
+    if (s.id !== id || s.host === me.name) return s;
+    if (s.attendees.includes(me.name)) return { ...s, attendees: s.attendees.filter((a) => a !== me.name) };
+    if (s.attendees.length >= s.capacity) return s;
+    return { ...s, attendees: [...s.attendees, me.name] };
+  }));
+  const addSession = (d) => setSessions((ss) => [{ id: Date.now(), host: me.name, role: me.role, team: me.team, attendees: [], ...d }, ...ss]);
+
+  const tabs = [["home", "Match", Coffee], ["people", "People", Users], ["lunch", "Lunch", Utensils], ["live", "Live", GraduationCap], ["you", "You", User]];
+
+  return (
+    <div className="min-h-screen w-full flex justify-center" style={{ background: "linear-gradient(160deg,#EFE9F2,#F6EFE8)", fontFamily: "'Plus Jakarta Sans', system-ui, sans-serif" }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+        .font-display{font-family:'Fraunces',Georgia,serif;}
+        .hide-scroll::-webkit-scrollbar{display:none;} .hide-scroll{scrollbar-width:none;}
+        *:focus-visible{outline:2px solid ${c.coral};outline-offset:2px;}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+        @keyframes sheetUp{from{transform:translateY(100%);}to{transform:none;}}
+        .fade-up{animation:fadeUp .45s ease both;} .sheet-up{animation:sheetUp .3s ease both;}
+        @media (prefers-reduced-motion: reduce){.fade-up,.sheet-up{animation:none;}}
+      `}</style>
+
+      <div className="w-full max-w-sm flex flex-col relative" style={{ background: c.canvas, minHeight: "100vh" }}>
+        <div className="flex items-center justify-between px-6 pt-3 pb-1 text-xs" style={{ color: c.ink }}>
+          <span style={{ fontWeight: 600 }}>9:41</span>
+          <div className="flex items-center gap-1.5"><Coffee size={13} color={c.coral} /><span style={{ fontWeight: 600 }}>Percolate</span></div>
+          <span style={{ fontWeight: 600 }}>100%</span>
+        </div>
+
+        <div className="flex-1 overflow-y-auto hide-scroll">
+          {me && tab === "home" && <Home me={me} month={month} match={match} activity={activity} scheduledSlot={scheduledSlot} onReshuffle={reshuffle} onOpenScheduler={() => setSchedulerOpen(true)} lastMet={lastMet} onLastMet={setLastMet} />}
+          {me && tab === "people" && <People me={me} onOpen={setSelected} />}
+          {me && tab === "lunch" && <Lunch restaurants={restaurants} ratedToday={ratedToday} onOpenRating={() => setRatingOpen(true)} onReset={() => setRatedToday(false)} />}
+          {me && tab === "live" && <LiveMyLife me={me} sessions={sessions} onToggleJoin={toggleJoin} onOpenPropose={() => setProposeOpen(true)} />}
+          {me && tab === "you" && <Profile me={me} onReplay={() => setMe(null)} />}
+        </div>
+
+        {me && (
+          <div className="absolute bottom-0 left-0 right-0 flex items-center justify-around px-1 pt-2 pb-6" style={{ background: "rgba(250,248,245,0.92)", borderTop: `1px solid ${c.border}`, backdropFilter: "blur(8px)" }}>
+            {tabs.map(([k, label, Icon]) => {
+              const on = tab === k;
+              return (
+                <button key={k} onClick={() => setTab(k)} className="flex flex-col items-center gap-1 px-2 py-1 active:scale-95">
+                  <Icon size={22} color={on ? c.coral : c.faint} strokeWidth={on ? 2.4 : 2} />
+                  <span className="text-[11px]" style={{ color: on ? c.coral : c.faint, fontWeight: on ? 700 : 500 }}>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {!me && <Onboarding onFinish={(u) => { setMe(u); setTab("home"); }} />}
+        {selected && <PersonSheet person={selected} me={me} onClose={() => setSelected(null)} />}
+        {schedulerOpen && <Scheduler match={match} onPick={(s) => { setScheduledSlot(s); setSchedulerOpen(false); }} onClose={() => setSchedulerOpen(false)} />}
+        {ratingOpen && <RatingSheet restaurants={restaurants} onSubmit={submitRating} onClose={() => setRatingOpen(false)} />}
+        {proposeOpen && <ProposeSheet onSubmit={addSession} onClose={() => setProposeOpen(false)} />}
+      </div>
+    </div>
+  );
+}
+
+
+createRoot(document.getElementById("root")).render(<App />);
+
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("service-worker.js").catch(function (e) { console.log("SW skipped:", e); });
+    });
+  }
+</script>
+</body>
+</html>
